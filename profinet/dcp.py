@@ -1402,8 +1402,6 @@ def send_hello(
         payload=name_bytes,
     )
     blocks_data += bytes(name_block)
-    if len(name_bytes) % 2 == 1:
-        blocks_data += b"\x00"  # Padding
 
     # IP block
     ip_bytes = ip2s(ip) + ip2s(netmask) + ip2s(gateway)

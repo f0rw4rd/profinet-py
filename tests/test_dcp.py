@@ -411,6 +411,7 @@ from profinet.dcp import (
     read_response,
     reset_to_factory,
     send_discover,
+    send_hello,
     send_request,
     set_param,
     signal_device,
@@ -466,6 +467,29 @@ class TestSendRequest:
         assert isinstance(sent_data, bytes)
         assert b"test-device" in sent_data
         assert PNDCPHeader(EthernetHeader(sent_data).payload).xid == xid
+
+
+class TestOddLengthNamePadding:
+    """Odd-length NameOfStation blocks carry exactly one pad byte."""
+
+    def test_send_request_odd_name_padded_once(self):
+        mock_sock = MagicMock()
+
+        send_request(mock_sock, b"\x00\x11\x22\x33\x44\x55", PNDCPBlock.NAME_OF_STATION, b"abc")
+
+        dcp = PNDCPHeader(EthernetHeader(mock_sock.send.call_args[0][0]).payload)
+        assert dcp.length == 8
+        assert bytes(dcp.payload)[:8] == b"\x02\x02\x00\x03abc\x00"
+
+    def test_send_hello_odd_name_padded_once(self):
+        mock_sock = MagicMock()
+
+        send_hello(mock_sock, b"\x00\x11\x22\x33\x44\x55", "abc")
+
+        dcp = PNDCPHeader(EthernetHeader(mock_sock.send.call_args[0][0]).payload)
+        # NameOfStation block, one pad byte, then the IP block (option 0x01)
+        assert bytes(dcp.payload)[:10] == b"\x02\x02\x00\x03abc\x00\x01\x02"
+        assert dcp.length % 2 == 0
 
 
 CONTROLLER_MAC = b"\x00\x11\x22\x33\x44\x55"

@@ -1,7 +1,7 @@
 """Tests for profinet.cyclic module (Cyclic IO Controller)."""
 
 import time
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -10,6 +10,7 @@ from profinet.cyclic import (
     CyclicState,
     CyclicStats,
 )
+from profinet.exceptions import PNIOError
 from profinet.rt import (
     DATA_STATUS_PROVIDER_RUN,
     DATA_STATUS_STATE,
@@ -531,6 +532,29 @@ class TestInputFrameProcessing:
         ctrl.notify_ar_abort(0xCF81FD18)
         assert ctrl.state == CyclicState.IDLE
         assert ctrl.abort_status == 0xCF81FD18
+
+    def test_start_after_pre_start_abort_raises(self):
+        # start_cyclic(start_rt_before_prm_end=False) registers the abort
+        # callback before start(); an abort in that window must not be wiped.
+        ctrl = make_controller()
+        ctrl.notify_ar_abort(0xCF81FD18)
+        with pytest.raises(PNIOError) as exc:
+            ctrl.start()
+        assert exc.value.error_code == 0xCF
+        assert exc.value.error_code2 == 0x18
+        assert ctrl.state == CyclicState.IDLE
+        assert ctrl.abort_status == 0xCF81FD18
+
+    def test_restart_from_fault_clears_abort_status(self):
+        ctrl = make_controller()
+        ctrl._state = CyclicState.FAULT
+        ctrl._abort_status = 0xCF81FD18
+        with (
+            patch.object(ctrl, "_create_raw_socket"),
+            patch("profinet.cyclic.threading.Thread"),
+        ):
+            ctrl.start()
+        assert ctrl.abort_status is None
 
     def test_abort_status_is_none_by_default(self):
         assert make_controller().abort_status is None

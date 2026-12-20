@@ -52,6 +52,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 
+from .exceptions import PNIOError
 from .rt import (
     _ETHERTYPE_PROFINET_BYTES,
     DATA_STATUS_PROVIDER_RUN,
@@ -528,9 +529,21 @@ class CyclicController:
 
         Raises:
             RuntimeError: If already running or in invalid state
+            PNIOError: If the device aborted the AR before the first start
         """
         if self._state not in (CyclicState.IDLE, CyclicState.STOPPED, CyclicState.FAULT):
             raise RuntimeError(f"Cannot start from {self._state.value} state")
+        if self._state == CyclicState.IDLE and self._abort_status is not None:
+            # The abort callback is registered before start() on the deferred
+            # path; clearing the status below would hide a dead AR.
+            status = self._abort_status
+            raise PNIOError(
+                f"AR aborted by device before start (PNIOStatus=0x{status:08X})",
+                error_code=(status >> 24) & 0xFF,
+                error_decode=(status >> 16) & 0xFF,
+                error_code1=(status >> 8) & 0xFF,
+                error_code2=status & 0xFF,
+            )
 
         self._transition(CyclicState.STARTING)
         self._running = True

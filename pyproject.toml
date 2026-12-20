@@ -46,7 +46,7 @@ dependencies = [
 dev = [
     "pytest>=9.0.0",
     "pytest-cov>=4.0",
-    "ruff>=0.15.0",
+    "ruff==0.17.7",
     "vulture>=2.14",
     "bandit>=1.9.3",
     "pre-commit>=4.0.0",
@@ -66,6 +66,9 @@ version = {attr = "profinet.__version__"}
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["profinet*"]
+
+[tool.setuptools.package-data]
+profinet = ["py.typed"]
 
 [tool.ruff]
 line-length = 100

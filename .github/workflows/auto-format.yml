@@ -10,6 +10,11 @@
 #   - Token is only used explicitly in the push step via remote URL
 #   - Only stages profinet/ files (not git add -A) to prevent unintended commits
 #   - Only runs on pull_request events
+#   - Skipped for fork PRs: their branch does not exist in this repo and
+#     the pull_request token is read-only for forks, so the push cannot
+#     work. CI's "Format (ruff format)" check still gates them. Do not
+#     switch to pull_request_target to "fix" this; that runs fork code
+#     with a write token.
 #
 # ============================================================================
 
@@ -24,6 +29,7 @@ permissions: {}
 jobs:
   format:
     name: Auto-format (ruff)
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -39,7 +45,7 @@ jobs:
 
       - name: Install ruff
         run: |
-          pip install --only-binary=:all: "ruff>=0.15.0"
+          pip install --only-binary=:all: "ruff==0.17.7"
 
       - name: Run ruff format
         run: ruff format profinet/

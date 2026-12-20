@@ -921,15 +921,15 @@ def get_station_info(
         )
 
         # Filter by name
-        for mac, blocks in responses.items():
-            desc = dcp.DCPDeviceDescription(mac, blocks)
+        for mac, dcp_blocks in responses.items():
+            desc = dcp.DCPDeviceDescription(mac, dcp_blocks)
             if desc.name.lower() == name.lower():
                 return desc
 
         raise DCPDeviceNotFoundError(f"Device with name '{name}' not found")
 
-    mac, blocks = list(responses.items())[0]
-    return dcp.DCPDeviceDescription(mac, blocks)
+    mac, dcp_blocks = list(responses.items())[0]
+    return dcp.DCPDeviceDescription(mac, dcp_blocks)
 
 
 class RPCCon:

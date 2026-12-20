@@ -45,7 +45,7 @@ jobs:
 
       - name: Install ruff
         run: |
-          pip install --only-binary=:all: "ruff>=0.15.0"
+          pip install --only-binary=:all: "ruff==0.17.7"
 
       - name: Run ruff format
         run: ruff format profinet/
